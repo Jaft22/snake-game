@@ -1,123 +1,215 @@
-const board = document.getElementById("board");
-const scoreBoard = document.getElementById("scoreBoard");
-const highScoreElement = document.getElementById("highScore");
-const startBtn = document.getElementById("start");
-const restartBtn = document.getElementById("restart");
-const gameOverText = document.getElementById("gameOver");
-const eatSound = document.getElementById("eatSound");
-const gameOverSound = document.getElementById("gameOverSound");
+/* Snake en canvas con animación continua y cabeza con ojos direccionales.
+   Incluye: high score, velocidad progresiva y sonidos.
+*/
 
-let squares = [];
-let snake = [2, 1, 0]; // posiciones iniciales
-let direction = 1;
-let width = 10;
-let foodIndex = 0;
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+
+const scoreBoard = document.getElementById('scoreBoard');
+const highScoreEl = document.getElementById('highScore');
+const startBtn = document.getElementById('start');
+const restartBtn = document.getElementById('restart');
+const gameOverText = document.getElementById('gameOver');
+const eatSound = document.getElementById('eatSound');
+const gameOverSound = document.getElementById('gameOverSound');
+
+const GRID = 20;                  // más celdas para suavidad
+const CELL = canvas.width / GRID; // tamaño en píxeles por celda
+
+let snake = [];        // cada segmento: {x, y} (float)
+let dir = {x:1, y:0};
+let nextDir = {x:1, y:0};
+let food = null;
+let growing = 0;
 let score = 0;
-let intervalTime = 500;
-let speed = 0.9;
-let timerId;
+let highScore = parseInt(localStorage.getItem('snakeHighScore') || '0', 10);
+highScoreEl.textContent = highScore;
 
-// Cargar High Score desde localStorage
-let highScore = localStorage.getItem("snakeHighScore") || 0;
-highScoreElement.textContent = highScore;
+let speed = 4; // celdas por segundo (ajustable)
+let lastUpdate = 0;
+let acc = 0;
+let running = false;
+let gameOver = false;
 
-// Crear el tablero
-function createBoard() {
-    board.innerHTML = "";
-    for (let i = 0; i < width * width; i++) {
-        const square = document.createElement("div");
-        square.classList.add("square", "emptySquare");
-        board.appendChild(square);
-        squares.push(square);
-    }
+// 🔹 Resetear juego
+function resetGame() {
+  snake = [
+    {x:2, y:0},
+    {x:1, y:0},
+    {x:0, y:0}
+  ];
+  dir = {x:1, y:0};
+  nextDir = {x:1, y:0};
+  score = 0;
+  scoreBoard.textContent = score;
+  running = false;
+  gameOver = false;
+  gameOverText.style.display = 'none';
+  restartBtn.style.display = 'none';
+  startBtn.style.display = 'inline-block';
+  speed = 4;
+  generateFood();
 }
 
-// Iniciar juego
-function startGame() {
-    squares.forEach(sq => sq.className = "square emptySquare");
-    snake = [2, 1, 0];
-    score = 0;
-    direction = 1;
-    intervalTime = 500;
-    scoreBoard.textContent = score;
-    gameOverText.style.display = "none";
-    restartBtn.style.display = "none";
-    startBtn.style.display = "none";
-
-    snake.forEach(i => squares[i].classList.add("snakeSquare"));
-    generateFood();
-
-    clearInterval(timerId);
-    timerId = setInterval(move, intervalTime);
-}
-
-// Mover serpiente
-function move() {
-    if (
-        (snake[0] + width >= width * width && direction === width) || // abajo
-        (snake[0] % width === width - 1 && direction === 1) || // derecha
-        (snake[0] % width === 0 && direction === -1) || // izquierda
-        (snake[0] - width < 0 && direction === -width) || // arriba
-        squares[snake[0] + direction].classList.contains("snakeSquare") // choca consigo misma
-    ) {
-        gameOver();
-        return;
-    }
-
-    const tail = snake.pop();
-    squares[tail].classList.remove("snakeSquare");
-    snake.unshift(snake[0] + direction);
-
-    if (squares[snake[0]].classList.contains("foodSquare")) {
-        squares[snake[0]].classList.remove("foodSquare");
-        snake.push(tail);
-        generateFood();
-        eatSound.play();
-        score++;
-        scoreBoard.textContent = score;
-
-        // Guardar high score
-        if (score > highScore) {
-            highScore = score;
-            localStorage.setItem("snakeHighScore", highScore);
-            highScoreElement.textContent = highScore;
-        }
-
-        // Aumentar velocidad progresiva
-        clearInterval(timerId);
-        intervalTime = intervalTime * speed;
-        timerId = setInterval(move, intervalTime);
-    }
-
-    squares[snake[0]].classList.add("snakeSquare");
-}
-
-// Generar comida
+// 🔹 Generar comida
 function generateFood() {
-    do {
-        foodIndex = Math.floor(Math.random() * squares.length);
-    } while (squares[foodIndex].classList.contains("snakeSquare"));
-    squares[foodIndex].classList.add("foodSquare");
+  let fx, fy;
+  do {
+    fx = Math.floor(Math.random() * GRID);
+    fy = Math.floor(Math.random() * GRID);
+  } while (snake.some(s => Math.floor(s.x) === fx && Math.floor(s.y) === fy));
+  food = {x: fx, y: fy};
 }
 
-// Game Over
-function gameOver() {
-    clearInterval(timerId);
-    gameOverSound.play();
-    gameOverText.style.display = "block";
-    restartBtn.style.display = "inline-block";
+// 🔹 Iniciar juego
+function startGame() {
+  if (running) return;
+  running = true;
+  startBtn.style.display = 'none';
+  restartBtn.style.display = 'none';
+  lastUpdate = performance.now();
+  requestAnimationFrame(loop);
 }
 
-// Controles
+// 🔹 Lógica del movimiento
+function stepLogic() {
+  // actualizar dirección
+  if (!(nextDir.x === -dir.x && nextDir.y === -dir.y)) {
+    dir = {...nextDir};
+  }
+
+  const head = snake[0];
+  const newHead = {x: head.x + dir.x, y: head.y + dir.y};
+
+  // colisiones
+  if (newHead.x < 0 || newHead.x >= GRID || newHead.y < 0 || newHead.y >= GRID ||
+      snake.some(s => Math.floor(s.x) === newHead.x && Math.floor(s.y) === newHead.y)) {
+    endGame();
+    return;
+  }
+
+  snake.unshift(newHead);
+
+  // comer
+  if (Math.floor(newHead.x) === food.x && Math.floor(newHead.y) === food.y) {
+    eatSound.play();
+    score++;
+    scoreBoard.textContent = score;
+
+    if (score > highScore) {
+      highScore = score;
+      localStorage.setItem('snakeHighScore', highScore);
+      highScoreEl.textContent = highScore;
+    }
+
+    // velocidad progresiva
+    speed *= 1.05;
+    generateFood();
+    growing++;
+  }
+
+  if (growing > 0) {
+    growing--;
+  } else {
+    snake.pop();
+  }
+}
+
+// 🔹 Fin del juego
+function endGame() {
+  running = false;
+  gameOver = true;
+  gameOverText.style.display = 'block';
+  restartBtn.style.display = 'inline-block';
+  gameOverSound.play();
+}
+
+// 🔹 Bucle principal
+function loop(now) {
+  const dt = (now - lastUpdate) / 1000;
+  lastUpdate = now;
+  acc += dt * speed;
+
+  while (acc >= 1) {
+    stepLogic();
+    acc -= 1;
+  }
+
+  draw(acc);
+
+  if (running) requestAnimationFrame(loop);
+}
+
+// 🔹 Dibujar todo
+function draw(alpha) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // comida
+  if (food) {
+    ctx.fillStyle = '#50e7e7';
+    ctx.fillRect(food.x * CELL, food.y * CELL, CELL, CELL);
+  }
+
+  // serpiente
+  for (let i = 0; i < snake.length; i++) {
+    const s = snake[i];
+    let x = s.x;
+    let y = s.y;
+
+    // interpolación suave
+    if (i === 0) {
+      // cabeza interpolada en la dirección
+      x = s.x + dir.x * alpha;
+      y = s.y + dir.y * alpha;
+    } else {
+      const prev = snake[i - 1];
+      x = s.x + (prev.x - s.x) * alpha;
+      y = s.y + (prev.y - s.y) * alpha;
+    }
+
+    ctx.fillStyle = i === 0 ? '#ffeb6b' : '#e3e773';
+    ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+
+    // ojos en la cabeza
+    if (i === 0) {
+      drawEyes(x, y);
+    }
+  }
+}
+
+// 🔹 Dibujar ojos en la cabeza
+function drawEyes(x, y) {
+  const eyeSize = CELL * 0.2;
+  ctx.fillStyle = '#000';
+
+  if (dir.x === 1) { // derecha
+    ctx.fillRect((x+0.6)*CELL, (y+0.3)*CELL, eyeSize, eyeSize);
+    ctx.fillRect((x+0.6)*CELL, (y+0.6)*CELL, eyeSize, eyeSize);
+  } else if (dir.x === -1) { // izquierda
+    ctx.fillRect((x+0.2)*CELL, (y+0.3)*CELL, eyeSize, eyeSize);
+    ctx.fillRect((x+0.2)*CELL, (y+0.6)*CELL, eyeSize, eyeSize);
+  } else if (dir.y === 1) { // abajo
+    ctx.fillRect((x+0.3)*CELL, (y+0.6)*CELL, eyeSize, eyeSize);
+    ctx.fillRect((x+0.6)*CELL, (y+0.6)*CELL, eyeSize, eyeSize);
+  } else if (dir.y === -1) { // arriba
+    ctx.fillRect((x+0.3)*CELL, (y+0.2)*CELL, eyeSize, eyeSize);
+    ctx.fillRect((x+0.6)*CELL, (y+0.2)*CELL, eyeSize, eyeSize);
+  }
+}
+
+// 🔹 Controles
 function control(e) {
-    if (e.key === "ArrowRight" && direction !== -1) direction = 1;
-    else if (e.key === "ArrowUp" && direction !== width) direction = -width;
-    else if (e.key === "ArrowLeft" && direction !== 1) direction = -1;
-    else if (e.key === "ArrowDown" && direction !== -width) direction = width;
+  const k = e.key;
+  if (k === 'ArrowRight' && dir.x !== -1) nextDir = {x:1,y:0};
+  else if (k === 'ArrowLeft' && dir.x !== 1) nextDir = {x:-1,y:0};
+  else if (k === 'ArrowUp' && dir.y !== 1) nextDir = {x:0,y:-1};
+  else if (k === 'ArrowDown' && dir.y !== -1) nextDir = {x:0,y:1};
 }
-document.addEventListener("keydown", control);
+document.addEventListener('keydown', control);
 
-startBtn.addEventListener("click", startGame);
-restartBtn.addEventListener("click", startGame);
+startBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', () => { resetGame(); startGame(); });
 
-createBoard();
+// inicializar
+resetGame();
+draw(0);
