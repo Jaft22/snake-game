@@ -1,68 +1,76 @@
-* {
-    font-family: 'Share Tech Mono', monospace;
+* { box-sizing: border-box; font-family: 'Share Tech Mono', monospace; }
+
+body {
+  background: linear-gradient(180deg,#0f172a 0%, #071029 100%);
+  color: #e6eef8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  margin: 20px 10px;
 }
 
-#board, .boardInfo {
-    max-width: 500px;
+header h1 {
+  margin: 8px 0 18px;
+  font-size: 24px;
+  text-align: center;
+  color: #f8f9fb;
+}
+
+.canvasWrap {
+  width: 500px;
+  height: 500px;
+  background: linear-gradient(180deg,#15203a,#0b1220);
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
 }
 
 #board {
-    display: grid;
-    grid-template-columns: repeat(10, 1fr);
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: linear-gradient(180deg,#23283b,#101520);
+  image-rendering: crisp-edges;
 }
 
-#start, .boardInfo {
-    font-size: 25px;
-}
-
-#gameOver {
-    display: none;
-}
-
+/* Info area */
 .boardInfo {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 10px;
+  width: 500px;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
-#start {
-    background-color: #f35a69;
-    border: none;
-    color: white;
+.boardInfo div { font-size: 16px; color: #dbeafe; }
+
+.buttons button {
+  padding: 8px 14px;
+  font-size: 14px;
+  border-radius: 7px;
+  border: none;
+  cursor: pointer;
+  background: linear-gradient(180deg,#5b7be6,#3a5ee6);
+  color: white;
+  box-shadow: 0 6px 12px rgba(58,94,230,0.25);
 }
 
-#scoreBoard {
-    display: inline-flex;
-}
-
-.square {
-    aspect-ratio: 1;
-}
-
-.emptySquare {
-    background-color: #6d71b5;
-}
-
-.snakeSquare {
-    background-color: #e3e773;
-    border: 1px solid #000;
-}
-
-.foodSquare {
-    background-color: #55e7e7;
-    border: 1px solid #000;
-}
 #gameOver {
-    display: none;
-    font-size: 30px;
-    font-weight: bold;
-    color: red;
-    text-align: center;
-    margin-top: 20px;
+  display: none;
+  color: #ffb4b4;
+  font-weight: 700;
+  margin-top: 12px;
+  font-size: 20px;
+  width: 500px;
+  text-align: center;
 }
 
-button {
-    cursor: pointer;
-    padding: 5px 15px;
-    border-radius: 5px;
+/* Mobile responsiveness */
+@media (max-width:540px) {
+  .canvasWrap, #board, .boardInfo { width: 100%; max-width: 360px; }
 }
+
+
