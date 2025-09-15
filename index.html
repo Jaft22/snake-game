@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link href="styles.css" rel="stylesheet">
+    <script src="script.js" type="text/javascript" defer></script>
+</head>
+<body>
+    <h1>🐍 Snake Game</h1>
+
+    <div id="board"></div>
+    <div class="boardInfo">
+        <div>
+            Score: <span id="scoreBoard">0</span> | 
+            High Score: <span id="highScore">0</span>
+        </div>
+        <button id="start">Start</button>
+        <button id="restart" style="display:none;">Restart</button>
+    </div>
+    <div id="gameOver">Game Over</div>
+
+    <!-- Efectos de sonido -->
+    <audio id="eatSound" src="https://actions.google.com/sounds/v1/cartoon/pop.ogg"></audio>
+    <audio id="gameOverSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+</body>
+</html>
