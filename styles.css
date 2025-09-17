@@ -73,4 +73,36 @@ header h1 {
   .canvasWrap, #board, .boardInfo { width: 100%; max-width: 360px; }
 }
 
+#mobileControls {
+    margin-top: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  #mobileControls div {
+    display: flex;
+    gap: 8px;
+  }
+  
+  #mobileControls .ctrl {
+    font-size: 24px;
+    padding: 15px;
+    border-radius: 8px;
+    border: none;
+    background: #3a5ee6;
+    color: white;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    cursor: pointer;
+  }
+  
+  /* Opcional: ocultar en PC y mostrar solo en pantallas pequeñas */
+  @media (min-width: 600px) {
+    #mobileControls {
+      display: none;
+    }
+  }
+  
+
 

@@ -210,6 +210,18 @@ document.addEventListener('keydown', control);
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', () => { resetGame(); startGame(); });
 
+// Controles táctiles
+document.querySelectorAll("#mobileControls .ctrl").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const dirChoice = btn.dataset.dir;
+      if (dirChoice === "up" && dir.y !== 1) nextDir = {x:0,y:-1};
+      if (dirChoice === "down" && dir.y !== -1) nextDir = {x:0,y:1};
+      if (dirChoice === "left" && dir.x !== 1) nextDir = {x:-1,y:0};
+      if (dirChoice === "right" && dir.x !== -1) nextDir = {x:1,y:0};
+    });
+  });
+  
+
 // inicializar
 resetGame();
 draw(0);
